@@ -1,0 +1,338 @@
+[
+  {
+    "rule_id": "FS065",
+    "rule_name": "Reject Classification-Only Filters on Regression Targets",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"}
+    ],
+    "conclusion": {
+      "assert_facts": {"classification_filters_rejected": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["chi_square", "anova_f_test", "fisher_score", "information_gain", "l1_logistic"],
+      "advice": "Do not apply Chi-Square, ANOVA F-Test, Fisher Score, or L1 Logistic Regression to continuous regression targets."
+    },
+    "priority": 99,
+    "confidence": 1.0,
+    "explanation": "Classification tests partition observations by discrete class labels and are mathematically invalid for continuous regression targets.",
+    "applicable_constraints": ["task_compatibility_hard_rule"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS066",
+    "rule_name": "Standard Continuous Regression Suite",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "has_numerical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_kfold_cv": true, "regression_metrics_required": true},
+      "recommend_methods": ["pearson_correlation", "spearman_correlation", "mutual_information", "lasso_l1", "random_forest_importance"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Evaluate regression subsets using K-Fold CV (or TimeSeriesSplit if temporal) with MAE, RMSE, and R-squared."
+    },
+    "priority": 84,
+    "confidence": 0.92,
+    "explanation": "Continuous targets benefit from comparing linear (Pearson/Lasso), monotonic (Spearman), and nonlinear (Mutual Information/Random Forest) selectors.",
+    "applicable_constraints": ["regression_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS067",
+    "rule_name": "Nonlinear Regression Selection",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "expect_nonlinear", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"nonlinear_regression_preferred": true},
+      "recommend_methods": ["mutual_information", "random_forest_importance", "gradient_boosting_importance", "spearman_correlation"],
+      "penalize_methods": ["pearson_correlation", "lasso_l1"],
+      "reject_methods": [],
+      "advice": "Use Mutual Information, Gradient Boosting, or Random Forest Regressor importance when continuous targets have nonlinear responses."
+    },
+    "priority": 87,
+    "confidence": 0.92,
+    "explanation": "Linear correlation and Lasso can zero out strongly predictive nonlinear features (such as quadratic or threshold effects).",
+    "applicable_constraints": ["nonlinear_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS068",
+    "rule_name": "High-Dimensional Sparse Regression",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "n_features", "op": ">=", "value": 50}
+    ],
+    "conclusion": {
+      "assert_facts": {"sparse_regression_recommended": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "univariate_f_test", "mrmr"],
+      "penalize_methods": ["sfs", "sbs", "forward_selection", "backward_elimination"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "For wide regression datasets (>=50 features), use Lasso, Elastic Net, F-Regression, or mRMR."
+    },
+    "priority": 88,
+    "confidence": 0.93,
+    "explanation": "Regularized regression shrinks noise dimensions smoothly while avoiding the computational cost and variance of greedy wrappers.",
+    "applicable_constraints": ["wide_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS069",
+    "rule_name": "Multicollinear Regression Elastic Net and mRMR",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "has_high_redundancy", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"multicollinear_regression_detected": true},
+      "recommend_methods": ["elastic_net", "mrmr", "cfs"],
+      "penalize_methods": ["pearson_correlation"],
+      "reject_methods": [],
+      "advice": "Address multicollinearity in regression with Elastic Net or mRMR rather than relying solely on univariate Pearson correlation."
+    },
+    "priority": 89,
+    "confidence": 0.93,
+    "explanation": "Collinear predictors inflate OLS variance and cause unstable Lasso selection; Elastic Net and mRMR handle correlated groups cleanly.",
+    "applicable_constraints": ["multicollinear_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS070",
+    "rule_name": "Small Regression Dataset Regularized or Wrapper",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "n_samples", "op": "<", "value": 150},
+      {"fact": "n_features", "op": "<=", "value": 25}
+    ],
+    "conclusion": {
+      "assert_facts": {"small_regression_regime": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "rfecv", "spearman_correlation"],
+      "penalize_methods": ["gradient_boosting_importance"],
+      "reject_methods": [],
+      "advice": "On small regression datasets (<150 rows), prefer regularized linear models (Lasso/Elastic Net) or RFECV over deep boosted trees."
+    },
+    "priority": 82,
+    "confidence": 0.87,
+    "explanation": "High-capacity tree boosters can overfit small continuous sample sets, whereas regularized linear models maintain lower variance.",
+    "applicable_constraints": ["small_sample_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS071",
+    "rule_name": "Skewed Continuous Target Robust Selection",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "target_is_skewed", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"skewed_target_detected": true},
+      "recommend_methods": ["spearman_correlation", "mutual_information", "random_forest_importance"],
+      "penalize_methods": ["pearson_correlation"],
+      "reject_methods": [],
+      "advice": "Because the continuous target is heavily skewed, prefer rank-based Spearman correlation, Mutual Information, or tree ensembles, and consider MAE alongside RMSE."
+    },
+    "priority": 83,
+    "confidence": 0.89,
+    "explanation": "Heavy target skew distorts Pearson correlation and squared-error loss; rank-based and nonparametric measures are far more resilient.",
+    "applicable_constraints": ["skewed_target"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS072",
+    "rule_name": "Categorical Predictors in Regression",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "has_categorical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"encode_categoricals_for_regression": true},
+      "recommend_methods": ["random_forest_importance", "gradient_boosting_importance", "mutual_information", "elastic_net"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Apply One-Hot Encoding (not arbitrary ordinal encoding) to nominal categorical predictors before regression feature selection."
+    },
+    "priority": 85,
+    "confidence": 0.91,
+    "explanation": "Nominal categories lack numerical ordering; one-hot encoding inside a ColumnTransformer preserves interpretability for linear and tree regression selectors.",
+    "applicable_constraints": ["categorical_predictors_in_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS073",
+    "rule_name": "Time-Dependent Regression Validation Guard",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "is_time_series", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_time_series_split": true, "forbid_random_shuffle": true},
+      "recommend_methods": ["mrmr", "lasso_l1", "random_forest_importance"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use TimeSeriesSplit without random shuffling so future observations never leak into training-fold feature selection."
+    },
+    "priority": 97,
+    "confidence": 0.99,
+    "explanation": "Random shuffling on time-ordered data leaks future autocorrelation patterns into both feature selection and model validation.",
+    "applicable_constraints": ["temporal_leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS074",
+    "rule_name": "Grouped Observations Validation Guard",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "has_group_structure", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_group_kfold": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use GroupKFold splitting so samples from the same entity/group never span both training and validation folds during feature selection."
+    },
+    "priority": 96,
+    "confidence": 0.98,
+    "explanation": "Splitting repeated observations of the same subject across train and test sets causes severe entity leakage and artificially high feature scores.",
+    "applicable_constraints": ["group_leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS075",
+    "rule_name": "Large Sample Regression Scalable Selectors",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "n_samples", "op": ">=", "value": 10000}
+    ],
+    "conclusion": {
+      "assert_facts": {"large_sample_regression": true},
+      "recommend_methods": ["pearson_correlation", "univariate_f_test", "lasso_l1", "extra_trees_importance"],
+      "penalize_methods": ["relieff", "sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "On >=10,000 regression rows, prioritize vectorized correlation/F-regression, Lasso, or Extra Trees."
+    },
+    "priority": 87,
+    "confidence": 0.92,
+    "explanation": "Vectorized linear/correlation methods and randomized trees scale linearly with row count and avoid O(n^2) memory or runtime bottlenecks.",
+    "applicable_constraints": ["large_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS076",
+    "rule_name": "Correlation Is Not Causation Advisory",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "prefer_linear_filters", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"correlation_causation_disclaimer_required": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Remember that high Pearson or Spearman correlation indicates statistical association, not causal effect; verify domain plausibility."
+    },
+    "priority": 70,
+    "confidence": 0.99,
+    "explanation": "Confounders and spurious trends can create strong linear correlation without causal relevance.",
+    "applicable_constraints": ["statistical_interpretation"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS077",
+    "rule_name": "RFE Regression for Model-Specific Pruning",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "optimization_goal", "op": "==", "value": "accuracy"},
+      {"fact": "n_features", "op": "<=", "value": 60},
+      {"fact": "compute_budget", "op": "in", "value": ["medium", "high"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"rfe_regression_suitable": true},
+      "recommend_methods": ["rfe", "rfecv"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use RFE or RFECV with a regularized regression or tree estimator to prune weak features while tracking R2/RMSE."
+    },
+    "priority": 80,
+    "confidence": 0.87,
+    "explanation": "RFE/RFECV aligns feature pruning directly with the regression estimator's loss function.",
+    "applicable_constraints": ["regression_wrapper_feasible"],
+    "excluded_conditions": [{"fact": "is_high_p_low_n", "op": "==", "value": true}]
+  },
+  {
+    "rule_id": "FS078",
+    "rule_name": "Mandatory Feature Reduction in Regression",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "feature_reduction_mandatory", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"enforce_compact_regression_subset": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "mrmr"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use Lasso, Elastic Net, or mRMR to achieve aggressive, non-redundant dimensionality reduction for regression."
+    },
+    "priority": 81,
+    "confidence": 0.89,
+    "explanation": "Lasso and Elastic Net naturally shrink weak coefficients to zero, while mRMR selects a fixed k non-redundant subset.",
+    "applicable_constraints": ["mandatory_reduction"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS079",
+    "rule_name": "Tree-Based Regression for Interaction Effects",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "n_samples", "op": ">=", "value": 300},
+      {"fact": "expect_nonlinear", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"tree_regression_recommended": true},
+      "recommend_methods": ["random_forest_importance", "extra_trees_importance", "gradient_boosting_importance", "tree_based_selection"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Tree-ensemble regressors capture multi-way feature interactions without manual polynomial feature engineering."
+    },
+    "priority": 84,
+    "confidence": 0.90,
+    "explanation": "With >=300 samples, tree ensembles reliably estimate nonlinear interaction splits and rank contributing predictors.",
+    "applicable_constraints": ["nonlinear_regression"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS080",
+    "rule_name": "Univariate F-Regression Fast Ranking",
+    "domain": "regression",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "compute_budget", "op": "==", "value": "low"}
+    ],
+    "conclusion": {
+      "assert_facts": {"fast_regression_filter": true},
+      "recommend_methods": ["univariate_f_test", "pearson_correlation", "spearman_correlation"],
+      "penalize_methods": ["rfecv", "sfs", "sbs", "gradient_boosting_importance"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Under low compute budget, use closed-form F-Regression, Pearson, or Spearman correlation for immediate rankings."
+    },
+    "priority": 86,
+    "confidence": 0.91,
+    "explanation": "Closed-form correlation and F-regression tests run in milliseconds even on wide tables.",
+    "applicable_constraints": ["low_compute_regression"],
+    "excluded_conditions": []
+  }
+]

@@ -1,0 +1,352 @@
+[
+  {
+    "rule_id": "FS017",
+    "rule_name": "Predictive Performance Priority Wrapper",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "optimization_goal", "op": "==", "value": "accuracy"},
+      {"fact": "n_features", "op": "<=", "value": 50},
+      {"fact": "compute_budget", "op": "in", "value": ["medium", "high"]},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"suitable_category_wrapper": true},
+      "recommend_methods": ["rfecv", "rfe", "sfs"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use RFECV, RFE, or Sequential Forward Selection to optimize subset selection directly for downstream predictive performance."
+    },
+    "priority": 86,
+    "confidence": 0.90,
+    "explanation": "Wrapper methods evaluate candidate subsets directly with the target estimator and cross-validation, often improving predictive accuracy when feature count is manageable.",
+    "applicable_constraints": ["moderate_feature_count", "supervised_only"],
+    "excluded_conditions": [{"fact": "n_samples", "op": "<", "value": 30}]
+  },
+  {
+    "rule_id": "FS018",
+    "rule_name": "Exhaustive Search Small Dataset Only",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_features", "op": "<=", "value": 10},
+      {"fact": "n_samples", "op": "<=", "value": 2000},
+      {"fact": "compute_budget", "op": "==", "value": "high"},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"exhaustive_feasible": true},
+      "recommend_methods": ["exhaustive_selection"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Because the dataset has 10 or fewer features and a high compute budget, Exhaustive Feature Selection can evaluate all subsets to find the globally optimal CV subset."
+    },
+    "priority": 74,
+    "confidence": 0.85,
+    "explanation": "Exhaustive search checks 2^p - 1 subsets, which is tractable only for small p (<= 10) and modest sample counts.",
+    "applicable_constraints": ["n_features_lte_10", "high_compute_budget"],
+    "excluded_conditions": [{"fact": "n_features", "op": ">", "value": 10}]
+  },
+  {
+    "rule_id": "FS019",
+    "rule_name": "Reject Exhaustive Search on Large Feature Sets",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_features", "op": ">", "value": 12}
+    ],
+    "conclusion": {
+      "assert_facts": {"exhaustive_prohibited": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Exhaustive Feature Selection is blocked because evaluating 2^p subsets is computationally infeasible beyond 12 features."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "Combinatorial explosion (2^p subsets) makes exhaustive search impractical and unsafe for more than 12 features; use greedy sequential or embedded selection instead.",
+    "applicable_constraints": ["hard_computational_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS020",
+    "rule_name": "RFECV for Automatic Optimal Subset Size",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "auto_select_k", "op": "==", "value": true},
+      {"fact": "n_features", "op": "<=", "value": 80},
+      {"fact": "n_samples", "op": ">=", "value": 50},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"cv_guided_subset_sizing": true},
+      "recommend_methods": ["rfecv"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use RFECV to automatically determine the optimal number of features via cross-validation."
+    },
+    "priority": 88,
+    "confidence": 0.91,
+    "explanation": "RFECV integrates cross-validation directly into recursive elimination to select the subset size that maximizes out-of-fold performance without manual guesswork.",
+    "applicable_constraints": ["supervised_only", "sufficient_samples_for_cv"],
+    "excluded_conditions": [{"fact": "compute_budget", "op": "==", "value": "low"}]
+  },
+  {
+    "rule_id": "FS021",
+    "rule_name": "Forward Selection for Compact Subset Discovery",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "target_k_small", "op": "==", "value": true},
+      {"fact": "n_features", "op": "<=", "value": 60},
+      {"fact": "compute_budget", "op": "in", "value": ["medium", "high"]},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"forward_greedy_preferred": true},
+      "recommend_methods": ["forward_selection", "sfs"],
+      "penalize_methods": ["backward_elimination", "sbs"],
+      "reject_methods": [],
+      "advice": "Use Forward Feature Selection or Sequential Forward Selection when aiming for a very small final subset of predictors."
+    },
+    "priority": 83,
+    "confidence": 0.88,
+    "explanation": "Forward selection starts from an empty set and stops once k features are added, making it much faster than backward elimination when k << p.",
+    "applicable_constraints": ["small_target_k"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS022",
+    "rule_name": "Backward Elimination for Pruning Few Irrelevant Features",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "target_k_small", "op": "==", "value": false},
+      {"fact": "n_features", "op": "<=", "value": 40},
+      {"fact": "n_samples", "op": ">", "value": 100},
+      {"fact": "compute_budget", "op": "in", "value": ["medium", "high"]},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"backward_pruning_preferred": true},
+      "recommend_methods": ["backward_elimination", "sbs", "rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use Backward Feature Elimination, SBS, or RFE to preserve joint feature interactions while pruning weak features."
+    },
+    "priority": 81,
+    "confidence": 0.86,
+    "explanation": "Backward elimination starts with all features jointly, capturing synergistic interactions that forward selection can miss when individual features appear weak alone.",
+    "applicable_constraints": ["n_samples_gt_n_features"],
+    "excluded_conditions": [{"fact": "is_high_p_low_n", "op": "==", "value": true}]
+  },
+  {
+    "rule_id": "FS023",
+    "rule_name": "Overfitting Risk of Wrappers on Small Sample Size",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_samples", "op": "<", "value": 50},
+      {"fact": "n_features", "op": ">", "value": 15}
+    ],
+    "conclusion": {
+      "assert_facts": {"high_wrapper_overfitting_risk": true},
+      "recommend_methods": ["lasso_l1", "l1_logistic", "mutual_information"],
+      "penalize_methods": ["forward_selection", "backward_elimination", "sfs", "sbs", "rfe", "rfecv"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Avoid aggressive wrapper search on small-n, wider-p datasets because repeated subset evaluation easily overfits the validation folds."
+    },
+    "priority": 91,
+    "confidence": 0.93,
+    "explanation": "When sample size is small relative to feature count, greedy subset search overfits CV scores; regularized embedded or filter methods generalize better.",
+    "applicable_constraints": ["overfitting_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS024",
+    "rule_name": "Reject Slow Sequential Wrappers on Large Samples",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_samples", "op": ">=", "value": 20000},
+      {"fact": "n_features", "op": ">=", "value": 40}
+    ],
+    "conclusion": {
+      "assert_facts": {"sequential_wrapper_too_slow": true},
+      "recommend_methods": ["select_from_model", "random_forest_importance", "univariate_f_test"],
+      "penalize_methods": ["rfe", "rfecv"],
+      "reject_methods": ["forward_selection", "backward_elimination", "sfs", "sbs", "exhaustive_selection"],
+      "advice": "Avoid quadratic sequential wrappers on datasets with >=20,000 rows and >=40 features; use filter or embedded selection instead."
+    },
+    "priority": 94,
+    "confidence": 0.96,
+    "explanation": "Sequential wrapper methods require O(p^2 * K) model fits across K folds, which becomes prohibitively slow on large datasets.",
+    "applicable_constraints": ["large_dataset_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS025",
+    "rule_name": "RFE with Linear or Tree Base Estimator",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_features", "op": "<=", "value": 150},
+      {"fact": "n_samples", "op": ">=", "value": 50},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"rfe_feasible": true},
+      "recommend_methods": ["rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Recursive Feature Elimination (RFE) scales much better than SFS/SBS by removing features using model weights or importances at each step."
+    },
+    "priority": 77,
+    "confidence": 0.86,
+    "explanation": "RFE requires only O(p / step) fits rather than O(p^2), making it a practical wrapper choice for medium-dimensional datasets.",
+    "applicable_constraints": ["estimator_exposes_coef_or_importance"],
+    "excluded_conditions": [{"fact": "compute_budget", "op": "==", "value": "low"}]
+  },
+  {
+    "rule_id": "FS026",
+    "rule_name": "Reject Wrapper Methods in Unsupervised Mode",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"wrappers_ineligible_unsupervised": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["forward_selection", "backward_elimination", "rfe", "rfecv", "sfs", "sbs", "exhaustive_selection"],
+      "advice": "Supervised wrapper methods cannot be applied without a target variable."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "Wrapper methods evaluate subsets using supervised predictive loss against a target variable, so they are incompatible with unsupervised datasets.",
+    "applicable_constraints": ["unsupervised_mode"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS027",
+    "rule_name": "Mandatory Nested CV Warning for Wrapper Evaluation",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "suitable_category_wrapper", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"require_fold_isolated_wrapper": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Fit wrapper selectors strictly inside training splits or inner CV folds to avoid optimistic selection bias."
+    },
+    "priority": 90,
+    "confidence": 0.97,
+    "explanation": "Wrapper methods optimize validation scores directly; running them outside the train/test split leaks target information and inflates apparent test accuracy.",
+    "applicable_constraints": ["leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS028",
+    "rule_name": "High Multicollinearity Caution for RFE Linear Coefficients",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "has_high_redundancy", "op": "==", "value": true},
+      {"fact": "rfe_feasible", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"pre_filter_redundancy_before_rfe": true},
+      "recommend_methods": ["mrmr", "elastic_net", "rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "When features are highly collinear, prune redundant duplicates or use regularized/tree estimators inside RFE because linear coefficients split weight across correlated predictors."
+    },
+    "priority": 80,
+    "confidence": 0.87,
+    "explanation": "Collinearity destabilizes linear coefficient magnitudes used by RFE; pairing RFE with correlation pre-filtering or Elastic Net stabilizes ranking.",
+    "applicable_constraints": ["multicollinearity_awareness"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS029",
+    "rule_name": "High-p Low-n Prohibits Backward Elimination",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "is_high_p_low_n", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"backward_unstable_high_p": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "mrmr"],
+      "penalize_methods": ["rfe"],
+      "reject_methods": ["backward_elimination", "sbs", "exhaustive_selection"],
+      "advice": "Avoid backward elimination when features outnumber samples (p >= n), because full-model estimation is underdetermined."
+    },
+    "priority": 93,
+    "confidence": 0.95,
+    "explanation": "When p >= n, unregularized full models are singular or severely overfit, making backward elimination unreliable; L1/Elastic Net or filter methods are far safer.",
+    "applicable_constraints": ["high_p_low_n_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS030",
+    "rule_name": "Hybrid Filter-Then-Wrapper Recommendation",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_features", "op": ">", "value": 50},
+      {"fact": "n_features", "op": "<=", "value": 300},
+      {"fact": "optimization_goal", "op": "==", "value": "accuracy"},
+      {"fact": "compute_budget", "op": "==", "value": "high"}
+    ],
+    "conclusion": {
+      "assert_facts": {"recommend_hybrid_pipeline": true},
+      "recommend_methods": ["mrmr", "rfe", "rfecv"],
+      "penalize_methods": ["sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Use a two-stage hybrid strategy: screen with a fast filter (e.g., Variance Threshold + mRMR/MI) then refine with RFE/RFECV."
+    },
+    "priority": 84,
+    "confidence": 0.90,
+    "explanation": "Combining a fast filter to eliminate noise with a wrapper on the reduced candidate pool achieves strong predictive accuracy at controlled runtime.",
+    "applicable_constraints": ["hybrid_strategy"],
+    "excluded_conditions": [{"fact": "problem_type", "op": "==", "value": "unsupervised"}]
+  },
+  {
+    "rule_id": "FS031",
+    "rule_name": "Sequential Wrappers Suitable for Medium Balanced Datasets",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 5},
+      {"fact": "n_features", "op": "<=", "value": 30},
+      {"fact": "n_samples", "op": ">=", "value": 100},
+      {"fact": "n_samples", "op": "<=", "value": 5000},
+      {"fact": "compute_budget", "op": "in", "value": ["medium", "high"]},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"sequential_wrappers_feasible": true},
+      "recommend_methods": ["sfs", "sbs", "forward_selection", "backward_elimination"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Dataset dimensions are ideal for Sequential Forward/Backward Selection with cross-validation."
+    },
+    "priority": 76,
+    "confidence": 0.87,
+    "explanation": "Between 5 and 30 features with 100-5,000 rows provides enough statistical power for CV while keeping sequential wrapper runtime practical.",
+    "applicable_constraints": ["medium_dimensions"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS032",
+    "rule_name": "Strict Time Limit Blocks Wrapper Search",
+    "domain": "wrapper",
+    "conditions": [
+      {"fact": "max_execution_time", "op": "<=", "value": 10},
+      {"fact": "n_features", "op": ">", "value": 20}
+    ],
+    "conclusion": {
+      "assert_facts": {"strict_time_limit_active": true},
+      "recommend_methods": ["univariate_f_test", "variance_threshold", "pearson_correlation"],
+      "penalize_methods": ["rfe", "rfecv"],
+      "reject_methods": ["forward_selection", "backward_elimination", "sfs", "sbs", "exhaustive_selection"],
+      "advice": "With a <=10s time budget and >20 features, avoid iterative wrapper loops and rely on fast filter or single-fit embedded methods."
+    },
+    "priority": 95,
+    "confidence": 0.96,
+    "explanation": "Iterative wrapper evaluation cannot reliably finish within a strict 10-second wall-clock budget once feature count exceeds 20.",
+    "applicable_constraints": ["time_budget_enforcement"],
+    "excluded_conditions": []
+  }
+]

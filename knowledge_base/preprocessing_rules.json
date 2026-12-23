@@ -1,0 +1,326 @@
+[
+  {
+    "rule_id": "FS081",
+    "rule_name": "Missing Values Require Fold-Safe Imputation",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "missing_pct", "op": ">", "value": 0.0}
+    ],
+    "conclusion": {
+      "assert_facts": {"requires_imputation": true, "preprocess_before_selection": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Impute missing values (median/mean for numerical, most-frequent or explicit 'Missing' for categorical) inside training folds before statistical or model-based selection."
+    },
+    "priority": 95,
+    "confidence": 0.99,
+    "explanation": "Most feature-selection algorithms cannot process NaN values directly, and imputing before train/test splitting leaks test distribution statistics.",
+    "applicable_constraints": ["leakage_safe_preprocessing"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS082",
+    "rule_name": "High Missingness Column Drop Advisory",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_excessive_missing_cols", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"drop_high_missing_columns_advised": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Exclude or review columns with >50% missing values before selection, as heavy imputation can create artificial variance or bias."
+    },
+    "priority": 91,
+    "confidence": 0.94,
+    "explanation": "Columns dominated by missing entries contribute weak signal and high imputation noise.",
+    "applicable_constraints": ["data_quality"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS083",
+    "rule_name": "Duplicate Rows Leakage Prevention",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "n_duplicate_rows", "op": ">", "value": 0}
+    ],
+    "conclusion": {
+      "assert_facts": {"deduplicate_before_split": true, "duplicate_leakage_risk": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Remove exact duplicate rows before train/test splitting so identical records do not appear in both training and test sets."
+    },
+    "priority": 94,
+    "confidence": 0.97,
+    "explanation": "Duplicate rows split across train and test partitions cause data leakage and artificially inflate validation performance.",
+    "applicable_constraints": ["leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS084",
+    "rule_name": "Nominal Categorical One-Hot Encoding Rule",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_categorical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_onehot_for_nominal": true, "preprocess_before_selection": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use One-Hot Encoding (not arbitrary ordinal encoding) for nominal categorical features inside a ColumnTransformer."
+    },
+    "priority": 92,
+    "confidence": 0.96,
+    "explanation": "Arbitrary ordinal integers impose false distance and order assumptions on nominal categories, distorting linear and distance-based selectors.",
+    "applicable_constraints": ["categorical_encoding_integrity"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS085",
+    "rule_name": "Target Missing Values Cleaning Rule",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "target_has_missing", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"drop_missing_target_rows": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Drop rows with missing target values before supervised splitting and feature selection; never impute target labels for evaluation."
+    },
+    "priority": 99,
+    "confidence": 1.0,
+    "explanation": "Imputing target values fabricates ground truth and invalidates both supervised feature scoring and test evaluation.",
+    "applicable_constraints": ["supervised_integrity"],
+    "excluded_conditions": [{"fact": "problem_type", "op": "==", "value": "unsupervised"}]
+  },
+  {
+    "rule_id": "FS086",
+    "rule_name": "Potential Target Leakage Columns Detected",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_potential_leakage_cols", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"leakage_warning_active": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Review and exclude flagged potential leakage columns (near-perfect target correlation or post-outcome names) before trusting feature rankings."
+    },
+    "priority": 99,
+    "confidence": 0.98,
+    "explanation": "Leakage features dominate every selector with unrealistically high scores yet are unavailable at prediction time.",
+    "applicable_constraints": ["leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS087",
+    "rule_name": "ID-Like Columns Exclusion Rule",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_id_columns", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"exclude_id_columns_advised": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Exclude unique identifier columns (IDs, UUIDs, row indices) before feature selection so tree and MI selectors do not overfit unique keys."
+    },
+    "priority": 96,
+    "confidence": 0.98,
+    "explanation": "Identifier columns have near-100% uniqueness and can memorize training rows in tree-based or mutual information selectors without generalizing.",
+    "applicable_constraints": ["data_hygiene"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS088",
+    "rule_name": "Infinite Values Sanitization Rule",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_infinite_values", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"replace_inf_with_nan": true, "requires_imputation": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Replace +inf/-inf values with NaN and impute inside the training fold before running statistical tests or models."
+    },
+    "priority": 98,
+    "confidence": 1.0,
+    "explanation": "Infinite values break variance, correlation, scaling, and estimator optimization.",
+    "applicable_constraints": ["numeric_stability"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS089",
+    "rule_name": "Feature Scaling Sensitivity for Variance Threshold",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_mixed_scales", "op": "==", "value": true},
+      {"fact": "requires_variance_screening", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"variance_scale_warning": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Features span widely different numeric scales; only use Variance Threshold=0.0 for constant removal unless features are normalized first."
+    },
+    "priority": 86,
+    "confidence": 0.94,
+    "explanation": "Raw variance scales quadratically with feature units; a non-zero threshold on unscaled features unfairly removes small-unit informative variables.",
+    "applicable_constraints": ["scale_sensitivity"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS090",
+    "rule_name": "Supervised Selection Must Happen After Split",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"split_before_supervised_selection": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Always split into train/test first, then fit imputation, encoding, scaling, and supervised feature selection strictly on training data."
+    },
+    "priority": 99,
+    "confidence": 1.0,
+    "explanation": "Fitting supervised selectors on the full dataset leaks test target labels into the chosen feature subset, biasing evaluation metrics upward.",
+    "applicable_constraints": ["mandatory_leakage_prevention"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS091",
+    "rule_name": "Date Columns Require Feature Extraction or Exclusion",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_date_columns", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"date_columns_need_handling": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Exclude raw timestamp/date columns or extract domain features (month, day-of-week) and verify whether TimeSeriesSplit is needed."
+    },
+    "priority": 89,
+    "confidence": 0.94,
+    "explanation": "Raw date strings behave as high-cardinality categories and can encode temporal ordering that leaks future data if shuffled.",
+    "applicable_constraints": ["temporal_hygiene"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS092",
+    "rule_name": "PCA Distinction From Feature Selection",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "unsupervised"},
+      {"fact": "n_features", "op": ">=", "value": 10}
+    ],
+    "conclusion": {
+      "assert_facts": {"pca_diagnostic_available": true},
+      "recommend_methods": ["variance_threshold", "correlation_redundancy_filter", "feature_clustering"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "PCA may be used for unsupervised dimensionality diagnostics, but it creates linear combinations rather than preserving original features—keep it separate from feature selection."
+    },
+    "priority": 85,
+    "confidence": 0.97,
+    "explanation": "Feature selection retains a subset of original interpretable variables, whereas PCA projects data onto orthogonal principal components.",
+    "applicable_constraints": ["conceptual_clarity"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS093",
+    "rule_name": "Outlier Clipping or Robust Scaling Advisory",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_outliers", "op": "==", "value": true},
+      {"fact": "prefer_sparse_linear", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"robust_preprocessing_advised": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Apply median imputation and robust scaling or winsorization inside training folds before running L1 linear selectors when heavy outliers exist."
+    },
+    "priority": 84,
+    "confidence": 0.90,
+    "explanation": "Extreme feature outliers distort mean/std scaling and destabilize L1 linear coefficients.",
+    "applicable_constraints": ["outlier_handling"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS094",
+    "rule_name": "High-Cardinality Categorical Explosion Warning",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_high_cardinality", "op": "==", "value": true},
+      {"fact": "has_categorical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"cap_onehot_categories": true},
+      "recommend_methods": [],
+      "penalize_methods": ["sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Group rare categories (min_frequency) when one-hot encoding high-cardinality categorical columns to prevent dimensionality explosion."
+    },
+    "priority": 88,
+    "confidence": 0.93,
+    "explanation": "Unbounded one-hot encoding of high-cardinality columns multiplies feature count and memory usage dramatically.",
+    "applicable_constraints": ["memory_safety"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS095",
+    "rule_name": "Duplicate Column Names Renaming Rule",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "has_duplicate_column_names", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"deduplicate_column_names_required": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Disambiguate duplicate column names before analysis so feature rankings map unambiguously to columns."
+    },
+    "priority": 97,
+    "confidence": 1.0,
+    "explanation": "Duplicate column names cause ambiguous DataFrame indexing and silent column overwrites during selection.",
+    "applicable_constraints": ["schema_integrity"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS096",
+    "rule_name": "Pipeline Encapsulation for Cross-Validation",
+    "domain": "preprocessing",
+    "conditions": [
+      {"fact": "preprocess_before_selection", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_sklearn_pipeline": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Encapsulate preprocessing, feature selection, and model fitting inside a single Pipeline so every CV fold remains strictly isolated."
+    },
+    "priority": 93,
+    "confidence": 0.98,
+    "explanation": "A unified Pipeline guarantees that imputers, scalers, encoders, and selectors are re-fit from scratch on each training fold.",
+    "applicable_constraints": ["leakage_prevention"],
+    "excluded_conditions": []
+  }
+]

@@ -1,0 +1,338 @@
+[
+  {
+    "rule_id": "FS049",
+    "rule_name": "Imbalanced Classification Stratified CV and Metrics",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "is_imbalanced", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_stratified_cv": true, "prefer_f1_roc_auc": true},
+      "recommend_methods": ["mutual_information", "random_forest_importance", "l1_logistic"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use Stratified K-Fold CV and prioritize F1-score / ROC-AUC over raw accuracy due to severe class imbalance."
+    },
+    "priority": 93,
+    "confidence": 0.96,
+    "explanation": "With imbalanced classes, standard K-Fold can produce folds missing minority classes and raw accuracy hides minority-class failure.",
+    "applicable_constraints": ["imbalanced_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS050",
+    "rule_name": "Binary Classification ROC-AUC Compatible Evaluation",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "binary_classification"}
+    ],
+    "conclusion": {
+      "assert_facts": {"roc_auc_supported": true, "use_stratified_cv": true},
+      "recommend_methods": ["anova_f_test", "mutual_information", "l1_logistic", "random_forest_importance"],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation"],
+      "advice": "Binary classification supports ROC-AUC alongside Precision, Recall, and F1; use classification-specific statistical tests and estimators."
+    },
+    "priority": 85,
+    "confidence": 0.94,
+    "explanation": "Binary classification allows threshold-independent ROC-AUC evaluation and clean separation via ANOVA F-Test, Fisher Score, Mutual Information, and L1 Logistic Regression.",
+    "applicable_constraints": ["binary_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS051",
+    "rule_name": "Multiclass Classification Selection Strategy",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "multiclass_classification"}
+    ],
+    "conclusion": {
+      "assert_facts": {"use_macro_weighted_f1": true, "use_stratified_cv": true},
+      "recommend_methods": ["anova_f_test", "mutual_information", "fisher_score", "random_forest_importance", "extra_trees_importance"],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation", "lasso_l1", "elastic_net"],
+      "advice": "For multiclass targets, use multi-group ANOVA F-Test, Fisher Score, Mutual Information, or tree ensembles, and evaluate with macro/weighted F1."
+    },
+    "priority": 88,
+    "confidence": 0.94,
+    "explanation": "ANOVA F-Test, Fisher Score, Mutual Information, and trees natively handle K > 2 classes without arbitrary ordinal encoding of class labels.",
+    "applicable_constraints": ["multiclass_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS052",
+    "rule_name": "Reject Regression Correlation Tests on Classification Targets",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"reject_continuous_target_correlations": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation"],
+      "advice": "Do not use Pearson or Spearman correlation against nominal categorical class labels; use ANOVA F-Test, Chi-Square, or Mutual Information."
+    },
+    "priority": 96,
+    "confidence": 0.98,
+    "explanation": "Applying linear or rank correlation to arbitrary integer-encoded nominal classes introduces meaningless ordering assumptions.",
+    "applicable_constraints": ["task_compatibility_hard_rule"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS053",
+    "rule_name": "Severe Class Imbalance Penalizes Unweighted Chi-Square",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "imbalance_ratio", "op": ">=", "value": 10.0}
+    ],
+    "conclusion": {
+      "assert_facts": {"severe_imbalance_detected": true},
+      "recommend_methods": ["mutual_information", "random_forest_importance", "gradient_boosting_importance"],
+      "penalize_methods": ["chi_square"],
+      "reject_methods": [],
+      "advice": "Under severe class imbalance (>=10:1), pair class-weighted models or Mutual Information with stratified validation."
+    },
+    "priority": 87,
+    "confidence": 0.89,
+    "explanation": "Very small minority-class cell counts violate Chi-Square expected frequency assumptions; Mutual Information and class-balanced ensembles are more reliable.",
+    "applicable_constraints": ["severe_imbalance"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS054",
+    "rule_name": "High Class Count Classification",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "multiclass_classification"},
+      {"fact": "n_target_classes", "op": ">=", "value": 10}
+    ],
+    "conclusion": {
+      "assert_facts": {"many_classes_detected": true},
+      "recommend_methods": ["anova_f_test", "fisher_score", "extra_trees_importance"],
+      "penalize_methods": ["l1_logistic", "sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "With 10+ classes, prefer fast multi-class ANOVA F-Test, Fisher Score, or Extra Trees over slow one-vs-rest wrapper loops."
+    },
+    "priority": 84,
+    "confidence": 0.88,
+    "explanation": "High class cardinality increases one-vs-rest classifier training time substantially; ANOVA F-Test and Extra Trees remain fast and accurate.",
+    "applicable_constraints": ["many_classes"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS055",
+    "rule_name": "Small Minority Class Limits CV Folds",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "min_class_count", "op": "<", "value": 5}
+    ],
+    "conclusion": {
+      "assert_facts": {"reduce_cv_folds": true},
+      "recommend_methods": [],
+      "penalize_methods": ["rfecv"],
+      "reject_methods": [],
+      "advice": "The rarest target class has fewer than 5 samples; reduce CV folds to match the smallest class count or merge rare classes."
+    },
+    "priority": 95,
+    "confidence": 0.98,
+    "explanation": "Stratified K-Fold requires at least K samples per class; exceeding the minimum class count causes splitting errors or empty class folds.",
+    "applicable_constraints": ["cv_fold_safety"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS056",
+    "rule_name": "Boolean Features with Classification Target",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "has_boolean_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"boolean_features_present": true},
+      "recommend_methods": ["chi_square", "information_gain", "mutual_information"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Boolean 0/1 features are naturally non-negative and work cleanly with Chi-Square, Information Gain, and Mutual Information."
+    },
+    "priority": 76,
+    "confidence": 0.88,
+    "explanation": "Binary indicator features satisfy contingency-table assumptions directly without requiring discretization or shift transforms.",
+    "applicable_constraints": ["boolean_features"],
+    "excluded_conditions": [{"fact": "has_negative_values", "op": "==", "value": true}]
+  },
+  {
+    "rule_id": "FS057",
+    "rule_name": "Linearly Separable Binary Classification",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "binary_classification"},
+      {"fact": "expect_nonlinear", "op": "==", "value": false},
+      {"fact": "has_numerical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"linear_classification_preferred": true},
+      "recommend_methods": ["l1_logistic", "anova_f_test", "rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "For primarily linear binary classification, L1 Logistic Regression, ANOVA F-Test, and RFE with Logistic Regression provide strong, interpretable subsets."
+    },
+    "priority": 82,
+    "confidence": 0.90,
+    "explanation": "When class boundaries are approximately linear, linear discriminant and L1 logistic methods achieve high statistical efficiency with low variance.",
+    "applicable_constraints": ["binary_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS058",
+    "rule_name": "Nonlinear Classification Ensemble Selection",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "expect_nonlinear", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"nonlinear_classification_preferred": true},
+      "recommend_methods": ["mutual_information", "random_forest_importance", "gradient_boosting_importance", "relieff"],
+      "penalize_methods": ["anova_f_test"],
+      "reject_methods": [],
+      "advice": "Prioritize Mutual Information, ReliefF, Random Forest, or Gradient Boosting when class boundaries are nonlinear."
+    },
+    "priority": 86,
+    "confidence": 0.91,
+    "explanation": "ANOVA F-Test only compares class means and misses equal-mean nonlinear separations (e.g., concentric rings or XOR interactions).",
+    "applicable_constraints": ["nonlinear_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS059",
+    "rule_name": "Balanced Moderate Classification Ideal for Comparison",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "is_imbalanced", "op": "==", "value": false},
+      {"fact": "n_samples", "op": ">=", "value": 100},
+      {"fact": "n_features", "op": "<=", "value": 50}
+    ],
+    "conclusion": {
+      "assert_facts": {"benchmark_comparison_feasible": true},
+      "recommend_methods": ["mutual_information", "rfecv", "random_forest_importance"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Compare one filter (Mutual Information), one embedded (Random Forest), and one wrapper (RFECV) method using Stratified K-Fold CV."
+    },
+    "priority": 78,
+    "confidence": 0.89,
+    "explanation": "A balanced, moderately sized classification dataset allows fair head-to-head benchmarking across all three feature-selection families.",
+    "applicable_constraints": ["balanced_moderate_dataset"],
+    "excluded_conditions": [{"fact": "compute_budget", "op": "==", "value": "low"}]
+  },
+  {
+    "rule_id": "FS060",
+    "rule_name": "CFS for Classification Redundancy Control",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "has_high_redundancy", "op": "==", "value": true},
+      {"fact": "n_features", "op": "<=", "value": 100}
+    ],
+    "conclusion": {
+      "assert_facts": {"cfs_suitable": true},
+      "recommend_methods": ["cfs", "mrmr"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Apply Correlation-Based Feature Selection (CFS) or mRMR to maximize class relevance while minimizing inter-feature correlation."
+    },
+    "priority": 83,
+    "confidence": 0.89,
+    "explanation": "Hall's CFS merit heuristic rewards subsets whose features correlate strongly with class labels yet weakly with each other.",
+    "applicable_constraints": ["redundant_classification_features"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS061",
+    "rule_name": "High-Dimensional Classification Filter-Embedded Pipeline",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "n_features", "op": ">", "value": 100}
+    ],
+    "conclusion": {
+      "assert_facts": {"high_dim_classification": true},
+      "recommend_methods": ["anova_f_test", "mutual_information", "l1_logistic", "extra_trees_importance"],
+      "penalize_methods": ["sfs", "sbs", "forward_selection", "backward_elimination"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "For >100 classification features, combine fast filters (ANOVA/MI) with sparse L1 Logistic or Extra Trees importance."
+    },
+    "priority": 89,
+    "confidence": 0.93,
+    "explanation": "High-dimensional classification benefits from linear-time filters and regularized embedded models that control variance without combinatorial search.",
+    "applicable_constraints": ["high_dimensional_classification"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS062",
+    "rule_name": "Large Sample Classification Favors Scalable Selectors",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "n_samples", "op": ">=", "value": 10000}
+    ],
+    "conclusion": {
+      "assert_facts": {"large_sample_classification": true},
+      "recommend_methods": ["anova_f_test", "l1_logistic", "extra_trees_importance"],
+      "penalize_methods": ["relieff", "sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "With >=10,000 samples, prefer vectorized ANOVA F-Test, L1 Logistic Regression, or Extra Trees over distance-based ReliefF or sequential wrappers."
+    },
+    "priority": 88,
+    "confidence": 0.92,
+    "explanation": "Pairwise distance calculations in ReliefF scale quadratically in sample count; vectorized ANOVA and tree/linear models scale far better.",
+    "applicable_constraints": ["large_sample_count"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS063",
+    "rule_name": "Mandatory Feature Reduction in Classification",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "feature_reduction_mandatory", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"enforce_compact_subset": true},
+      "recommend_methods": ["mrmr", "l1_logistic", "rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Because compact feature reduction is mandatory, use mRMR, L1 Logistic Regression, or RFE to enforce an explicit parsimonious subset."
+    },
+    "priority": 81,
+    "confidence": 0.88,
+    "explanation": "mRMR eliminates redundant features, L1 produces explicit sparsity, and RFE targets an exact feature budget k.",
+    "applicable_constraints": ["mandatory_reduction"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS064",
+    "rule_name": "Multilabel Classification Safe Filtering",
+    "domain": "classification",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "multilabel_classification"}
+    ],
+    "conclusion": {
+      "assert_facts": {"multilabel_safe_mode": true},
+      "recommend_methods": ["variance_threshold", "random_forest_importance", "extra_trees_importance", "mutual_information"],
+      "penalize_methods": [],
+      "reject_methods": ["chi_square", "anova_f_test", "fisher_score", "l1_logistic", "lasso_l1", "elastic_net", "pearson_correlation", "spearman_correlation"],
+      "advice": "For multilabel targets, aggregate feature relevance across label indicators using tree ensembles or label-averaged Mutual Information."
+    },
+    "priority": 96,
+    "confidence": 0.95,
+    "explanation": "Standard single-target statistical tests assume a 1D target vector; multilabel tasks require multi-output tree importances or per-label relevance aggregation.",
+    "applicable_constraints": ["multilabel_classification"],
+    "excluded_conditions": []
+  }
+]

@@ -1,0 +1,338 @@
+[
+  {
+    "rule_id": "FS033",
+    "rule_name": "Interpretability Priority L1 Regularization Regression",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "interpretability_priority", "op": "==", "value": "high"},
+      {"fact": "problem_type", "op": "==", "value": "regression"}
+    ],
+    "conclusion": {
+      "assert_facts": {"suitable_category_embedded": true, "prefer_sparse_linear": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "select_from_model"],
+      "penalize_methods": [],
+      "reject_methods": ["l1_logistic"],
+      "advice": "Use Lasso (L1) or Elastic Net regularization to obtain sparse, directly interpretable regression coefficients."
+    },
+    "priority": 89,
+    "confidence": 0.94,
+    "explanation": "L1 penalty drives uninformative regression coefficients exactly to zero, performing feature selection during training while preserving linear interpretability.",
+    "applicable_constraints": ["regression_only", "requires_feature_scaling"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS034",
+    "rule_name": "Interpretability Priority L1 Logistic Classification",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "interpretability_priority", "op": "==", "value": "high"},
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"suitable_category_embedded": true, "prefer_sparse_linear": true},
+      "recommend_methods": ["l1_logistic", "select_from_model"],
+      "penalize_methods": [],
+      "reject_methods": ["lasso_l1", "elastic_net"],
+      "advice": "Use L1-regularized Logistic Regression for sparse, interpretable feature selection in classification."
+    },
+    "priority": 89,
+    "confidence": 0.94,
+    "explanation": "L1 Logistic Regression shrinks irrelevant log-odds coefficients to zero during fitting, yielding transparent sparse classifiers.",
+    "applicable_constraints": ["classification_only", "requires_feature_scaling"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS035",
+    "rule_name": "Elastic Net for Correlated Regression Predictors",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "has_high_redundancy", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"elastic_net_preferred_over_lasso": true},
+      "recommend_methods": ["elastic_net"],
+      "penalize_methods": ["lasso_l1"],
+      "reject_methods": [],
+      "advice": "Prefer Elastic Net over pure Lasso when regression features are highly correlated, as L2 regularization stabilizes grouped predictors."
+    },
+    "priority": 88,
+    "confidence": 0.92,
+    "explanation": "Pure Lasso arbitrarily selects one variable from a correlated group and zeroes the rest; Elastic Net combines L1 sparsity with L2 grouping stability.",
+    "applicable_constraints": ["regression_only", "multicollinearity_present"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS036",
+    "rule_name": "Random Forest Embedded Importance for Nonlinear Data",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "expect_nonlinear", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"tree_embedded_recommended": true, "suitable_category_embedded": true},
+      "recommend_methods": ["random_forest_importance", "extra_trees_importance", "gradient_boosting_importance", "tree_based_selection"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use tree-ensemble embedded methods (Random Forest, Extra Trees, or Gradient Boosting) to capture nonlinearities and higher-order feature interactions."
+    },
+    "priority": 87,
+    "confidence": 0.93,
+    "explanation": "Tree ensembles partition feature space non-linearly and naturally rank features by impurity decrease during training without requiring feature scaling.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS037",
+    "rule_name": "Extra Trees for Fast High-Dimensional Tree Selection",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 50},
+      {"fact": "n_samples", "op": ">=", "value": 1000},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"fast_tree_selection_suitable": true},
+      "recommend_methods": ["extra_trees_importance", "random_forest_importance"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Extra Trees provides faster randomized-split feature importance estimates than standard Random Forest on larger tabular datasets."
+    },
+    "priority": 82,
+    "confidence": 0.88,
+    "explanation": "Extremely Randomized Trees choose split thresholds randomly, reducing training variance and computation time while preserving strong feature importance rankings.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS038",
+    "rule_name": "Gradient Boosting Importance for Structured Tabular Accuracy",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "optimization_goal", "op": "==", "value": "accuracy"},
+      {"fact": "n_samples", "op": ">=", "value": 200},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"boosting_importance_suitable": true},
+      "recommend_methods": ["gradient_boosting_importance", "tree_based_selection"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Gradient Boosting Feature Importance focuses iteratively on residual errors and often highlights subtle high-signal predictors."
+    },
+    "priority": 84,
+    "confidence": 0.89,
+    "explanation": "Boosted trees sequentially correct errors of prior trees, concentrating split gain on features that improve predictive performance on hard examples.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": [{"fact": "compute_budget", "op": "==", "value": "low"}]
+  },
+  {
+    "rule_id": "FS039",
+    "rule_name": "SelectFromModel General Embedded Meta-Selector",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 10},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"meta_embedded_applicable": true},
+      "recommend_methods": ["select_from_model"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "SelectFromModel provides a unified pipeline-compatible threshold selector over any estimator exposing coefficients or feature importances."
+    },
+    "priority": 76,
+    "confidence": 0.88,
+    "explanation": "SelectFromModel integrates seamlessly into scikit-learn Pipelines, preventing data leakage during cross-validation while supporting adaptive thresholds like median or mean.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS040",
+    "rule_name": "Tree Impurity Bias Warning for High-Cardinality Features",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "has_high_cardinality", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"impurity_importance_bias_risk": true},
+      "recommend_methods": ["mutual_information", "l1_logistic", "lasso_l1"],
+      "penalize_methods": ["random_forest_importance", "extra_trees_importance"],
+      "reject_methods": [],
+      "advice": "Be cautious with impurity-based tree importances when high-cardinality features exist, as they bias toward features with many split points."
+    },
+    "priority": 83,
+    "confidence": 0.90,
+    "explanation": "Mean decrease in impurity (MDI) inflates importance of high-cardinality or continuous noisy features; validate with permutation importance or regularized models.",
+    "applicable_constraints": ["cardinality_bias_awareness"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS041",
+    "rule_name": "L1 Methods Require Feature Standardization",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "prefer_sparse_linear", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"requires_scaling_before_selection": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Standardize numerical features (StandardScaler fitted on training fold only) before applying Lasso, Elastic Net, or L1 Logistic Regression."
+    },
+    "priority": 92,
+    "confidence": 0.98,
+    "explanation": "L1/L2 penalties depend directly on coefficient magnitudes; unscaled features with larger units receive disproportionately smaller coefficients and unfair penalization.",
+    "applicable_constraints": ["preprocessing_requirement"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS042",
+    "rule_name": "High-p Low-n Favors Sparse Embedded Selection",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "is_high_p_low_n", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"sparse_embedded_preferred": true},
+      "recommend_methods": ["lasso_l1", "elastic_net", "l1_logistic", "extra_trees_importance"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "When features exceed samples (p > n), regularized embedded methods (Elastic Net / L1) control variance while selecting sparse feature sets."
+    },
+    "priority": 90,
+    "confidence": 0.93,
+    "explanation": "Regularized embedded estimators remain well-posed when p > n and avoid the severe overfitting of unregularized wrappers.",
+    "applicable_constraints": ["high_p_low_n"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS043",
+    "rule_name": "Reject Embedded Supervised Methods in Unsupervised Mode",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"embedded_ineligible_unsupervised": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["lasso_l1", "l1_logistic", "elastic_net", "random_forest_importance", "extra_trees_importance", "gradient_boosting_importance", "select_from_model", "tree_based_selection"],
+      "advice": "Supervised embedded methods require a target variable to train the underlying estimator."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "Embedded methods perform selection during supervised model training and cannot run without target labels.",
+    "applicable_constraints": ["unsupervised_mode"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS044",
+    "rule_name": "Reject Regression L1 Models for Classification",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"regression_embedded_rejected": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["lasso_l1", "elastic_net"],
+      "advice": "Use L1 Logistic Regression instead of continuous-target Lasso or Elastic Net for classification problems."
+    },
+    "priority": 97,
+    "confidence": 0.99,
+    "explanation": "Lasso and Elastic Net minimize squared-error loss for continuous targets; classification requires log-loss via L1-regularized Logistic Regression.",
+    "applicable_constraints": ["task_compatibility_hard_rule"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS045",
+    "rule_name": "Reject L1 Logistic Regression for Regression Tasks",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "regression"}
+    ],
+    "conclusion": {
+      "assert_facts": {"classification_embedded_rejected": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["l1_logistic"],
+      "advice": "L1 Logistic Regression is for discrete class labels; use Lasso or Elastic Net for continuous regression targets."
+    },
+    "priority": 97,
+    "confidence": 0.99,
+    "explanation": "Logistic Regression models discrete class probabilities and cannot fit continuous regression targets.",
+    "applicable_constraints": ["task_compatibility_hard_rule"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS046",
+    "rule_name": "Mixed Feature Types Favor Tree-Based Embedded Selection",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "has_numerical_features", "op": "==", "value": true},
+      {"fact": "has_categorical_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"mixed_type_tree_advantage": true},
+      "recommend_methods": ["random_forest_importance", "extra_trees_importance", "tree_based_selection", "mutual_information"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Tree-based embedded selectors and Mutual Information handle heterogeneous numerical + encoded categorical features robustly."
+    },
+    "priority": 81,
+    "confidence": 0.89,
+    "explanation": "Decision-tree ensembles are invariant to monotonic numerical scaling and cleanly integrate one-hot encoded categorical variables alongside continuous predictors.",
+    "applicable_constraints": ["mixed_feature_types"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS047",
+    "rule_name": "Outlier Resilience of Tree-Based Embedded Methods",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "has_outliers", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"outlier_resilient_embedded": true},
+      "recommend_methods": ["random_forest_importance", "extra_trees_importance", "tree_based_selection"],
+      "penalize_methods": ["lasso_l1"],
+      "reject_methods": [],
+      "advice": "Tree-based embedded selectors are naturally robust to extreme feature outliers compared to squared-error linear models."
+    },
+    "priority": 80,
+    "confidence": 0.87,
+    "explanation": "Tree splits depend only on feature ordering rather than raw magnitude, preventing extreme feature values from distorting selection.",
+    "applicable_constraints": ["outliers_detected"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS048",
+    "rule_name": "Embedded Selection Speed-Accuracy Balance",
+    "domain": "embedded",
+    "conditions": [
+      {"fact": "n_samples", "op": ">=", "value": 500},
+      {"fact": "n_features", "op": ">=", "value": 20},
+      {"fact": "compute_budget", "op": "==", "value": "medium"},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"embedded_optimal_tradeoff": true},
+      "recommend_methods": ["select_from_model", "random_forest_importance", "tree_based_selection"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Embedded methods offer the best accuracy-to-runtime tradeoff on medium-sized datasets with 20+ features."
+    },
+    "priority": 83,
+    "confidence": 0.90,
+    "explanation": "Embedded methods evaluate features jointly within a single model training pass, outperforming univariate filters on interactions while avoiding quadratic wrapper costs.",
+    "applicable_constraints": ["medium_compute_budget"],
+    "excluded_conditions": []
+  }
+]

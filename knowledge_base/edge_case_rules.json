@@ -1,0 +1,330 @@
+[
+  {
+    "rule_id": "FS097",
+    "rule_name": "Single Feature Dataset Blocks Reduction",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "n_features", "op": "<=", "value": 1}
+    ],
+    "conclusion": {
+      "assert_facts": {"insufficient_features_for_selection": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["mrmr", "cfs", "rfe", "rfecv", "forward_selection", "backward_elimination", "sfs", "sbs", "exhaustive_selection", "correlation_redundancy_filter", "feature_clustering"],
+      "advice": "Dataset has at most 1 feature; subset feature selection is unnecessary unless additional features are engineered."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "Feature selection requires at least two candidate features to meaningfully rank or reduce dimensionality.",
+    "applicable_constraints": ["minimum_feature_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS098",
+    "rule_name": "All Features Constant Halt",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "all_features_constant", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"no_informative_features": true},
+      "recommend_methods": ["variance_threshold"],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation", "chi_square", "anova_f_test", "mutual_information", "information_gain", "fisher_score", "relieff", "cfs", "mrmr", "univariate_f_test", "forward_selection", "backward_elimination", "rfe", "rfecv", "sfs", "sbs", "exhaustive_selection", "lasso_l1", "l1_logistic", "elastic_net", "random_forest_importance", "extra_trees_importance", "gradient_boosting_importance", "select_from_model", "tree_based_selection"],
+      "advice": "All candidate features have zero variance; collect informative predictors before attempting supervised feature selection."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "Zero-variance predictors contain no signal; every statistical and model-based selector yields undefined or zero scores.",
+    "applicable_constraints": ["zero_variance_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS099",
+    "rule_name": "Constant Target Variable Halt",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "target_is_constant", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"supervised_impossible": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation", "chi_square", "anova_f_test", "mutual_information", "information_gain", "fisher_score", "relieff", "cfs", "mrmr", "univariate_f_test", "forward_selection", "backward_elimination", "rfe", "rfecv", "sfs", "sbs", "exhaustive_selection", "lasso_l1", "l1_logistic", "elastic_net", "random_forest_importance", "extra_trees_importance", "gradient_boosting_importance", "select_from_model", "tree_based_selection"],
+      "advice": "The selected target variable has only one unique value; supervised feature selection is impossible. Verify the target column or switch to unsupervised mode."
+    },
+    "priority": 100,
+    "confidence": 1.0,
+    "explanation": "A constant target has zero variance and cannot support classification, regression, or supervised feature scoring.",
+    "applicable_constraints": ["target_validity_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS100",
+    "rule_name": "Extremely Small Sample Size Guard",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "n_samples", "op": "<", "value": 15}
+    ],
+    "conclusion": {
+      "assert_facts": {"insufficient_samples_for_cv": true},
+      "recommend_methods": ["variance_threshold"],
+      "penalize_methods": ["mutual_information", "random_forest_importance", "gradient_boosting_importance"],
+      "reject_methods": ["rfecv", "sfs", "sbs", "forward_selection", "backward_elimination", "exhaustive_selection"],
+      "advice": "With fewer than 15 samples, cross-validated wrappers and complex ensembles are statistically unreliable; collect more data or use simple descriptive screening."
+    },
+    "priority": 99,
+    "confidence": 0.99,
+    "explanation": "Fewer than 15 rows provide insufficient degrees of freedom for reliable cross-validation or high-variance feature selection.",
+    "applicable_constraints": ["minimum_sample_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS101",
+    "rule_name": "Memory Constrained Environment Guard",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "memory_pressure_high", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"restrict_to_low_memory_methods": true},
+      "recommend_methods": ["variance_threshold", "univariate_f_test", "pearson_correlation"],
+      "penalize_methods": ["random_forest_importance", "extra_trees_importance", "relieff"],
+      "reject_methods": ["exhaustive_selection", "sfs", "sbs", "forward_selection", "backward_elimination"],
+      "advice": "Dataset memory footprint approaches configured limits; use streaming/vectorized filter methods and avoid memory-heavy wrappers or large ensembles."
+    },
+    "priority": 96,
+    "confidence": 0.96,
+    "explanation": "Exceeding memory limits causes crashes during repeated data copies in CV wrappers or distance-matrix computations.",
+    "applicable_constraints": ["memory_safety_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS102",
+    "rule_name": "Extremely Wide Dataset Protection",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 500}
+    ],
+    "conclusion": {
+      "assert_facts": {"ultra_wide_dataset": true},
+      "recommend_methods": ["variance_threshold", "univariate_f_test", "anova_f_test", "lasso_l1", "l1_logistic"],
+      "penalize_methods": ["mrmr", "cfs", "relieff", "rfe", "rfecv"],
+      "reject_methods": ["exhaustive_selection", "forward_selection", "backward_elimination", "sfs", "sbs"],
+      "advice": "With >=500 features, first apply fast O(p) filters (Variance Threshold + F-test) or sparse L1 regularization before any pairwise redundancy method."
+    },
+    "priority": 95,
+    "confidence": 0.96,
+    "explanation": "Pairwise correlation matrices and wrapper loops scale quadratically in p, becoming slow and memory-intensive above 500 features.",
+    "applicable_constraints": ["wide_dataset_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS103",
+    "rule_name": "Perfect Multicollinearity Detected",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "has_perfect_collinearity", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"identical_or_collinear_features_present": true},
+      "recommend_methods": ["correlation_redundancy_filter", "mrmr", "elastic_net"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Identical or perfectly collinear features (|r| >= 0.999) were detected; deduplicate redundant features before linear modeling."
+    },
+    "priority": 94,
+    "confidence": 0.98,
+    "explanation": "Perfect multicollinearity creates singular design matrices in linear models and splits importance arbitrarily across duplicate columns.",
+    "applicable_constraints": ["collinearity_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS104",
+    "rule_name": "Excessive Missing Values Across Dataset",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "missing_pct", "op": ">=", "value": 40.0}
+    ],
+    "conclusion": {
+      "assert_facts": {"severe_missingness_warning": true},
+      "recommend_methods": ["variance_threshold", "random_forest_importance", "mutual_information"],
+      "penalize_methods": ["pearson_correlation", "chi_square"],
+      "reject_methods": [],
+      "advice": "Over 40% of dataset entries are missing; prune sparse columns first and validate whether missingness itself is informative."
+    },
+    "priority": 92,
+    "confidence": 0.93,
+    "explanation": "Heavy imputation across >=40% missing cells can severely attenuate linear correlations and distort parametric tests.",
+    "applicable_constraints": ["severe_missingness_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS105",
+    "rule_name": "All Categorical Features Without Numericals",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "has_numerical_features", "op": "==", "value": false},
+      {"fact": "has_categorical_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"pure_categorical_classification": true},
+      "recommend_methods": ["chi_square", "information_gain", "mutual_information"],
+      "penalize_methods": ["anova_f_test", "fisher_score"],
+      "reject_methods": ["pearson_correlation", "spearman_correlation"],
+      "advice": "For purely categorical classification datasets, use Chi-Square, Information Gain, or Mutual Information after non-negative encoding."
+    },
+    "priority": 91,
+    "confidence": 0.94,
+    "explanation": "ANOVA F-Test and Fisher Score assume continuous Gaussian-like feature distributions, whereas Chi-Square and Information Gain are designed for categorical variables.",
+    "applicable_constraints": ["pure_categorical_data"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS106",
+    "rule_name": "Requested k Exceeds Available Features",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "requested_k_exceeds_available", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"clamp_k_to_available": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Requested feature count exceeds eligible features; clamp k to the number of available non-constant features."
+    },
+    "priority": 98,
+    "confidence": 1.0,
+    "explanation": "A selector cannot return more features than exist in the eligible feature matrix.",
+    "applicable_constraints": ["parameter_bounds"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS107",
+    "rule_name": "Target With Excessive Unique Values Suggests Regression",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "target_high_cardinality_numeric", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"possible_misclassified_problem_type": true},
+      "recommend_methods": [],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "The numeric target has many unique values; double-check whether this task should be Regression instead of Classification."
+    },
+    "priority": 90,
+    "confidence": 0.90,
+    "explanation": "Treating a continuous numeric variable as multiclass classification creates near-singleton classes and invalidates classification metrics.",
+    "applicable_constraints": ["problem_type_sanity"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS108",
+    "rule_name": "Rare Categories Instability Guard",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "has_rare_categories", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"handle_unknown_categories_required": true},
+      "recommend_methods": [],
+      "penalize_methods": ["chi_square"],
+      "reject_methods": [],
+      "advice": "Configure OneHotEncoder(handle_unknown='ignore') so rare categories absent from a training fold do not crash test transformation."
+    },
+    "priority": 91,
+    "confidence": 0.95,
+    "explanation": "Rare categories frequently appear only in the test fold; ignoring unseen categories prevents runtime exceptions and avoids Chi-Square small-cell instability.",
+    "applicable_constraints": ["encoder_safety"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS109",
+    "rule_name": "Conflicting Accuracy vs Interpretability Resolution",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "optimization_goal", "op": "==", "value": "accuracy"},
+      {"fact": "interpretability_priority", "op": "==", "value": "high"},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"accuracy_interpretability_tradeoff": true},
+      "recommend_methods": ["l1_logistic", "lasso_l1", "elastic_net", "mrmr", "rfe"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "To balance high accuracy and high interpretability, prefer sparse regularized models (L1/Elastic Net), mRMR, or RFE with an interpretable base estimator."
+    },
+    "priority": 85,
+    "confidence": 0.90,
+    "explanation": "When both predictive accuracy and model transparency are prioritized, sparse embedded models and redundancy-free filters offer the strongest compromise.",
+    "applicable_constraints": ["multi_objective_resolution"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS110",
+    "rule_name": "Unsupervised Clustering for Grouped Redundant Features",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "unsupervised"},
+      {"fact": "has_high_redundancy", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"unsupervised_redundancy_removal": true},
+      "recommend_methods": ["correlation_redundancy_filter", "feature_clustering"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use correlation-based redundancy filtering or hierarchical feature clustering to keep one representative feature per correlated cluster."
+    },
+    "priority": 90,
+    "confidence": 0.94,
+    "explanation": "In unsupervised settings with collinear features, clustering selects representative original features without transforming them like PCA.",
+    "applicable_constraints": ["unsupervised_redundancy"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS111",
+    "rule_name": "Dataset Size Too Large For Pairwise Matrix",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "n_samples", "op": ">=", "value": 50000}
+    ],
+    "conclusion": {
+      "assert_facts": {"very_large_sample_regime": true},
+      "recommend_methods": ["variance_threshold", "univariate_f_test", "anova_f_test", "pearson_correlation"],
+      "penalize_methods": ["mutual_information", "gradient_boosting_importance", "rfe", "rfecv"],
+      "reject_methods": ["relieff", "exhaustive_selection", "sfs", "sbs", "forward_selection", "backward_elimination"],
+      "advice": "On >=50,000 rows, use fast closed-form filters or stratified subsampling for exploratory ranking, and avoid quadratic-in-n methods like ReliefF."
+    },
+    "priority": 95,
+    "confidence": 0.97,
+    "explanation": "Very large sample counts make O(n^2) and repeated CV wrapper fits prohibitively slow; vectorized O(n*p) filters remain fast and accurate.",
+    "applicable_constraints": ["scalability_guard"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS112",
+    "rule_name": "Minimum Eligible Columns Fallback",
+    "domain": "edge_case",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 2},
+      {"fact": "all_features_constant", "op": "==", "value": false},
+      {"fact": "target_is_constant", "op": "==", "value": false}
+    ],
+    "conclusion": {
+      "assert_facts": {"dataset_eligible_for_selection": true},
+      "recommend_methods": ["variance_threshold"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Dataset passes baseline eligibility checks (>=2 features, non-constant predictors, valid target/mode)."
+    },
+    "priority": 60,
+    "confidence": 0.99,
+    "explanation": "Baseline eligibility rule verifying minimum structural preconditions before applying specialized feature-selection methods.",
+    "applicable_constraints": ["baseline_eligibility"],
+    "excluded_conditions": []
+  }
+]

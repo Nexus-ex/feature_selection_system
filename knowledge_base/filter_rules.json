@@ -1,0 +1,342 @@
+[
+  {
+    "rule_id": "FS001",
+    "rule_name": "Numerical Linear Regression Filter",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_numerical_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "expect_nonlinear", "op": "==", "value": false}
+    ],
+    "conclusion": {
+      "assert_facts": {"prefer_linear_filters": true, "suitable_category_filter": true},
+      "recommend_methods": ["pearson_correlation", "univariate_f_test"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use Pearson Correlation and F-Regression univariate tests to rank linear associations with the continuous target."
+    },
+    "priority": 85,
+    "confidence": 0.92,
+    "explanation": "When features are numerical and the target is continuous with primarily linear relationships, Pearson correlation and F-regression efficiently quantify linear predictive strength.",
+    "applicable_constraints": ["supervised_only", "numerical_features_present"],
+    "excluded_conditions": [{"fact": "problem_type", "op": "==", "value": "unsupervised"}]
+  },
+  {
+    "rule_id": "FS002",
+    "rule_name": "Numerical Classification ANOVA and MI",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "has_numerical_features", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"suitable_category_filter": true},
+      "recommend_methods": ["anova_f_test", "mutual_information"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Apply ANOVA F-Test for mean-separation across classes and Mutual Information to capture nonlinear class dependencies."
+    },
+    "priority": 86,
+    "confidence": 0.93,
+    "explanation": "For classification tasks with numerical features, ANOVA F-Test measures between-class variance relative to within-class variance, while Mutual Information captures nonlinear dependencies.",
+    "applicable_constraints": ["supervised_only", "numerical_features_present"],
+    "excluded_conditions": [{"fact": "problem_type", "op": "==", "value": "regression"}]
+  },
+  {
+    "rule_id": "FS003",
+    "rule_name": "Categorical Features Classification Filter",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_categorical_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "non_negative_or_encodable", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"requires_categorical_encoding": true, "suitable_category_filter": true},
+      "recommend_methods": ["chi_square", "mutual_information", "information_gain"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Encode categorical features into non-negative indicators before applying Chi-Square, Mutual Information, or Information Gain."
+    },
+    "priority": 84,
+    "confidence": 0.90,
+    "explanation": "Chi-Square and entropy-based Information Gain are well-suited for categorical predictors and categorical targets once categories are properly encoded as non-negative frequencies/indicators.",
+    "applicable_constraints": ["non_negative_features_for_chi2"],
+    "excluded_conditions": [{"fact": "has_negative_values_only", "op": "==", "value": true}]
+  },
+  {
+    "rule_id": "FS004",
+    "rule_name": "High Redundancy Filter Elimination",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_high_redundancy", "op": "==", "value": true},
+      {"fact": "redundancy_reduction_required", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"redundancy_aware_selection_needed": true},
+      "recommend_methods": ["mrmr", "cfs", "correlation_redundancy_filter"],
+      "penalize_methods": ["pearson_correlation", "anova_f_test"],
+      "reject_methods": [],
+      "advice": "Prefer redundancy-aware filter methods such as mRMR or Correlation-Based Feature Selection (CFS) over purely univariate ranking."
+    },
+    "priority": 90,
+    "confidence": 0.94,
+    "explanation": "Univariate filters evaluate features independently and often retain collinear duplicates; mRMR and CFS explicitly penalize inter-feature redundancy while maximizing target relevance.",
+    "applicable_constraints": ["n_features_gte_2"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS005",
+    "rule_name": "High Dimensionality Scalable Filters",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "n_features", "op": ">=", "value": 100},
+      {"fact": "compute_budget", "op": "in", "value": ["low", "medium"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"prioritize_scalable_filters": true, "avoid_expensive_wrappers": true},
+      "recommend_methods": ["variance_threshold", "anova_f_test", "pearson_correlation", "univariate_f_test"],
+      "penalize_methods": ["forward_selection", "backward_elimination", "sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Prioritize O(n*p) scalable filter methods for initial screening before considering embedded or wrapper refinement."
+    },
+    "priority": 92,
+    "confidence": 0.95,
+    "explanation": "With 100+ features under constrained compute, wrapper methods require quadratic or exponential model fits, whereas univariate filter methods scale linearly in feature count.",
+    "applicable_constraints": ["computational_scalability"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS006",
+    "rule_name": "Monotonic Non-Gaussian Relationships",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_numerical_features", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "==", "value": "regression"},
+      {"fact": "has_outliers", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"robust_rank_methods_preferred": true},
+      "recommend_methods": ["spearman_correlation", "mutual_information"],
+      "penalize_methods": ["pearson_correlation"],
+      "reject_methods": [],
+      "advice": "Use Spearman Rank Correlation instead of Pearson Correlation when outliers or non-Gaussian monotonic trends are present."
+    },
+    "priority": 82,
+    "confidence": 0.89,
+    "explanation": "Pearson correlation is sensitive to extreme outliers and assumes linearity, whereas Spearman rank correlation evaluates monotonic relationships robustly.",
+    "applicable_constraints": ["regression_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS007",
+    "rule_name": "Nonlinear Dependencies with Irrelevant Features",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "expect_nonlinear", "op": "==", "value": true},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"nonlinear_methods_preferred": true},
+      "recommend_methods": ["mutual_information", "relieff", "random_forest_importance"],
+      "penalize_methods": ["pearson_correlation"],
+      "reject_methods": [],
+      "advice": "Use Mutual Information, ReliefF, or tree-based embedded methods to detect nonlinear feature-target interactions."
+    },
+    "priority": 87,
+    "confidence": 0.91,
+    "explanation": "Linear correlation misses U-shaped or interaction-driven relationships; Mutual Information and ReliefF capture nonlinear and context-dependent relevance.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS008",
+    "rule_name": "Fisher Score for Clean Numerical Classification",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "has_numerical_features", "op": "==", "value": true},
+      {"fact": "n_features", "op": ">=", "value": 10}
+    ],
+    "conclusion": {
+      "assert_facts": {"discriminative_ratio_applicable": true},
+      "recommend_methods": ["fisher_score"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Consider Fisher Score to rank numerical features by their class-mean separation normalized by intra-class variance."
+    },
+    "priority": 75,
+    "confidence": 0.85,
+    "explanation": "Fisher Score directly measures discriminative power of continuous variables across discrete classes and scales linearly with feature count.",
+    "applicable_constraints": ["classification_only", "numerical_features_present"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS009",
+    "rule_name": "Constant Features Pre-Screening",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "n_constant_features", "op": ">", "value": 0}
+    ],
+    "conclusion": {
+      "assert_facts": {"requires_variance_screening": true, "has_zero_info_features": true},
+      "recommend_methods": ["variance_threshold"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Remove zero-variance constant features using Variance Threshold before running statistical tests or model-based selection."
+    },
+    "priority": 98,
+    "confidence": 0.99,
+    "explanation": "Constant features carry zero predictive information and can cause division-by-zero or undefined statistics in correlation, ANOVA, and regularization algorithms.",
+    "applicable_constraints": ["always_safe_preprocessing"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS010",
+    "rule_name": "Near-Constant Features Screening",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "n_near_constant_features", "op": ">", "value": 0}
+    ],
+    "conclusion": {
+      "assert_facts": {"requires_variance_screening": true},
+      "recommend_methods": ["variance_threshold"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Inspect near-constant features and apply a calibrated Variance Threshold after verifying feature scales."
+    },
+    "priority": 88,
+    "confidence": 0.88,
+    "explanation": "Near-constant features rarely generalize across cross-validation folds and can introduce unstable splits; however, variance threshold must account for feature scaling.",
+    "applicable_constraints": ["scale_aware_variance"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS011",
+    "rule_name": "ReliefF for Local Context and Feature Interactions",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "expect_nonlinear", "op": "==", "value": true},
+      {"fact": "n_samples", "op": "<=", "value": 5000},
+      {"fact": "n_features", "op": "<=", "value": 200},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"instance_based_filter_feasible": true},
+      "recommend_methods": ["relieff"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "ReliefF is feasible at this sample size and detects conditional feature interactions via nearest-neighbor hit/miss comparisons."
+    },
+    "priority": 79,
+    "confidence": 0.86,
+    "explanation": "ReliefF evaluates how well features distinguish neighboring instances of different targets, detecting interaction effects missed by univariate filters, with quadratic sample cost.",
+    "applicable_constraints": ["moderate_sample_size"],
+    "excluded_conditions": [{"fact": "compute_budget", "op": "==", "value": "low"}]
+  },
+  {
+    "rule_id": "FS012",
+    "rule_name": "Information Gain for Discrete or Discretized Classification",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "problem_type", "op": "in", "value": ["binary_classification", "multiclass_classification"]},
+      {"fact": "interpretability_priority", "op": "in", "value": ["high", "medium"]}
+    ],
+    "conclusion": {
+      "assert_facts": {"entropy_based_ranking_suitable": true},
+      "recommend_methods": ["information_gain", "mutual_information"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Information Gain quantifies entropy reduction in class labels per feature and provides intuitive, information-theoretic rankings."
+    },
+    "priority": 78,
+    "confidence": 0.87,
+    "explanation": "Information Gain measures expected reduction in Shannon entropy of the target class given a feature, making it interpretable and nonparametric.",
+    "applicable_constraints": ["classification_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS013",
+    "rule_name": "mRMR for Wide Correlated Datasets",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_high_redundancy", "op": "==", "value": true},
+      {"fact": "n_features", "op": ">=", "value": 15},
+      {"fact": "n_features", "op": "<=", "value": 500},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"mrmr_highly_suitable": true},
+      "recommend_methods": ["mrmr"],
+      "penalize_methods": [],
+      "reject_methods": [],
+      "advice": "Use Minimum Redundancy Maximum Relevance (mRMR) to iteratively pick features with high target relevance and low average redundancy with already chosen features."
+    },
+    "priority": 89,
+    "confidence": 0.92,
+    "explanation": "mRMR balances relevance to the target against pairwise redundancy, producing compact non-redundant subsets faster than wrapper search.",
+    "applicable_constraints": ["supervised_only"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS014",
+    "rule_name": "Unsupervised Mode Filter Selection",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "problem_type", "op": "==", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"unsupervised_only": true, "reject_all_supervised": true},
+      "recommend_methods": ["variance_threshold", "correlation_redundancy_filter", "feature_clustering", "unsupervised_relevance"],
+      "penalize_methods": [],
+      "reject_methods": ["pearson_correlation", "spearman_correlation", "chi_square", "anova_f_test", "mutual_information", "information_gain", "fisher_score", "relieff", "cfs", "mrmr", "univariate_f_test"],
+      "advice": "Without a target variable, restrict feature selection to unsupervised variance, redundancy removal, feature clustering, and Laplacian/dispersion relevance."
+    },
+    "priority": 99,
+    "confidence": 1.0,
+    "explanation": "Supervised filter methods require a target variable Y; in unsupervised mode only target-free feature selection methods are valid (PCA is dimensionality reduction, not feature selection).",
+    "applicable_constraints": ["unsupervised_mode"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS015",
+    "rule_name": "Chi-Square Negative Value Guard",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "has_negative_values", "op": "==", "value": true}
+    ],
+    "conclusion": {
+      "assert_facts": {"chi_square_needs_non_negative": true},
+      "recommend_methods": [],
+      "penalize_methods": ["chi_square"],
+      "reject_methods": ["chi_square"],
+      "advice": "Do not apply Chi-Square directly to features containing negative values; use ANOVA F-Test, Mutual Information, or apply non-negative encoding/scaling only when domain-appropriate."
+    },
+    "priority": 96,
+    "confidence": 0.99,
+    "explanation": "The Chi-Square statistic requires non-negative observed frequencies or counts; negative values violate its mathematical assumptions and raise errors.",
+    "applicable_constraints": ["hard_statistical_constraint"],
+    "excluded_conditions": []
+  },
+  {
+    "rule_id": "FS016",
+    "rule_name": "Fast Baseline Univariate Screening",
+    "domain": "filter",
+    "conditions": [
+      {"fact": "compute_budget", "op": "==", "value": "low"},
+      {"fact": "problem_type", "op": "!=", "value": "unsupervised"}
+    ],
+    "conclusion": {
+      "assert_facts": {"fast_screening_required": true},
+      "recommend_methods": ["univariate_f_test", "variance_threshold"],
+      "penalize_methods": ["relieff", "rfecv", "sfs", "sbs"],
+      "reject_methods": ["exhaustive_selection"],
+      "advice": "Under a tight compute budget, start with Univariate Feature Selection (SelectKBest with F-test) for fast, low-memory ranking."
+    },
+    "priority": 88,
+    "confidence": 0.91,
+    "explanation": "Univariate F-tests compute closed-form statistics in a single pass over the data, delivering immediate baselines under strict time or memory limits.",
+    "applicable_constraints": ["low_compute_budget"],
+    "excluded_conditions": []
+  }
+]
